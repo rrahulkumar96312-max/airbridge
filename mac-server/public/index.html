@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AirBridge — Mac & Android Ecosystem</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1080px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 24px; }
+    .badge { background: rgba(56, 189, 248, 0.15); color: var(--accent); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--accent); }
+    .pair-box { display: flex; gap: 16px; align-items: center; }
+    .pair-box img { width: 128px; height: 128px; border-radius: 10px; background: #fff; padding: 4px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+    .pin { font-size: 26px; font-weight: 700; letter-spacing: 3px; color: var(--success); margin: 4px 0; }
+    input, textarea { width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 14px; }
+    button { background: var(--accent); color: #0f172a; border: none; border-radius: 8px; padding: 10px 14px; font-weight: 600; cursor: pointer; font-size: 14px; }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: #334155; color: var(--text); }
+    .list { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow-y: auto; }
+    .list li { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>AirBridge</h1>
+        <div class="muted">Local Wi-Fi Mac &harr; Android Continuity</div>
+      </div>
+      <div id="statusBadge" class="badge">Waiting for Android...</div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Pair Android Device</h2>
+        <div class="pair-box">
+          <img id="qrImg" alt="Pair QR" />
+          <div>
+            <div class="muted">6-Digit PIN</div>
+            <div id="pinText" class="pin">------</div>
+            <div id="addrText" class="mono">---</div>
+            <div id="deviceList" class="muted" style="margin-top:8px;">No devices connected</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button id="ringBtn" class="secondary">Find My Phone (Ring)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Universal Clipboard &amp; Handoff</h2>
+        <textarea id="clipInput" rows="3" placeholder="Type or paste text to send to Android clipboard..."></textarea>
+        <button id="sendClipBtn">Send to Android Clipboard</button>
+        <hr style="border-color: var(--border); margin: 14px 0;" />
+        <input id="urlInput" type="url" placeholder="https://example.com" />
+        <button id="sendUrlBtn">Open URL on Android</button>
+      </div>
+
+      <div class="card">
+        <h2>AirDrop File Transfer</h2>
+        <input id="fileInput" type="file" />
+        <button id="sendFileBtn">Send File to Android</button>
+        <h3 style="font-size:13px; margin:14px 0 6px; color:var(--muted);">Shared Files</h3>
+        <ul id="filesList" class="list"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Calls &amp; Messages (SMS)</h2>
+        <div id="callBanner" style="display:none; background:rgba(34,197,94,0.12); border:1px solid var(--success); border-radius:8px; padding:10px; margin-bottom:10px;">
+          <div id="callBannerText" style="font-weight:600; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="answerCallBtn">Answer</button>
+            <button id="rejectCallBtn" class="secondary">Decline</button>
+            <button id="quickReplyBtn" class="secondary">Reply: "I'll call you back"</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:10px; align-items:center;">
+          <button id="voiceCallBtn">Start Wi-Fi Voice Call</button>
+          <span id="voiceStatus" class="muted">Intercom Idle</span>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input id="callNumberInput" type="tel" placeholder="Number to call (e.g. +919876543210)" style="margin-bottom:0;" />
+          <button id="makeCallBtn" style="white-space:nowrap;">Call</button>
+        </div>
+        <hr style="border-color: var(--border); margin: 12px 0;" />
+        <input id="smsToInput" type="tel" placeholder="Phone number (e.g. +919876543210)" />
+        <textarea id="smsBodyInput" rows="2" placeholder="Type SMS message to send via Android..."></textarea>
+        <button id="sendSmsBtn">Send SMS from Mac</button>
+      </div>
+
+      <div class="card">
+        <h2>Live Notifications, Calls &amp; Activity</h2>
+        <ul id="eventsList" class="list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const statusBadge = document.getElementById('statusBadge');
+    const qrImg = document.getElementById('qrImg');
+    const pinText = document.getElementById('pinText');
+    const addrText = document.getElementById('addrText');
+    const deviceList = document.getElementById('deviceList');
+    const filesList = document.getElementById('filesList');
+    const eventsList = document.getElementById('eventsList');
+    const callBanner = document.getElementById('callBanner');
+    const callBannerText = document.getElementById('callBannerText');
+    const voiceCallBtn = document.getElementById('voiceCallBtn');
+    const voiceStatus = document.getElementById('voiceStatus');
+    let activeCallNumber = '';
+    let dashboardWs = null;
+    let voiceActive = false;
+    let audioCtx = null;
+    let micStream = null;
+    let micProcessor = null;
+    let nextPlayTime = 0;
+
+    function renderDevices(devices) {
+      if (!devices || devices.length === 0) {
+        statusBadge.textContent = 'Waiting for Android...';
+        deviceList.textContent = 'No devices connected';
+        return;
+      }
+      statusBadge.textContent = `${devices.length} Android Connected`;
+      deviceList.innerHTML = devices
+        .map((d) => {
+          const bat = d.battery != null ? ` (${d.battery}%${d.charging ? '⚡' : ''})` : '';
+          return `<div>${d.name}${bat}</div>`;
+        })
+        .join('');
+    }
+
+    function prependEvent(ev) {
+      const li = document.createElement('li');
+      li.innerHTML = `<div><strong>${ev.title}</strong><div class="muted">${ev.message || ''}</div></div>`;
+      eventsList.prepend(li);
+    }
+
+    async function loadFiles() {
+      const res = await fetch('/api/files');
+      const data = await res.json();
+      filesList.innerHTML = (data.files || [])
+        .map(
+          (f) =>
+            `<li><span>${f.name}</span><a href="/api/files/${encodeURIComponent(f.name)}" style="color:var(--accent)">Download</a></li>`
+        )
+        .join('');
+    }
+
+    async function init() {
+      const res = await fetch('/api/dashboard/info');
+      const info = await res.json();
+      qrImg.src = info.qrDataUrl;
+      pinText.textContent = info.pin;
+      addrText.textContent = `${info.ip}:${info.port}`;
+      renderDevices(info.devices);
+      (info.recentEvents || []).slice().reverse().forEach(prependEvent);
+      await loadFiles();
+
+      const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${wsProto}//${location.host}/ws?role=dashboard`);
+      dashboardWs = ws;
+      ws.onmessage = (msg) => {
+        const data = JSON.parse(msg.data);
+        if (data.type === 'devices') renderDevices(data.devices);
+        if (data.type === 'voice_start' && !voiceActive) startVoiceSession(false);
+        if (data.type === 'voice_stop' && voiceActive) stopVoiceSession(false);
+        if (data.type === 'voice_audio' && voiceActive && data.data) playPcmBase64(data.data);
+        if (data.type === 'event') {
+          prependEvent(data.event);
+          if (data.event.kind === 'file_received' || data.event.kind === 'file_shared') {
+            loadFiles();
+          }
+          if (data.event.kind === 'call') {
+            if (data.event.state === 'ringing') {
+              activeCallNumber = data.event.number || '';
+              callBannerText.textContent = `Incoming Call: ${data.event.message}`;
+              callBanner.style.display = 'block';
+            } else if (data.event.state === 'ended') {
+              callBanner.style.display = 'none';
+            }
+          }
+          if (data.event.kind === 'sms_received' && data.event.sender) {
+            document.getElementById('smsToInput').value = data.event.sender;
+          }
+        }
+      };
+    }
+
+    document.getElementById('sendClipBtn').onclick = async () => {
+      const text = document.getElementById('clipInput').value;
+      await fetch('/api/dashboard/send-clipboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+    };
+
+    document.getElementById('sendUrlBtn').onclick = async () => {
+      const url = document.getElementById('urlInput').value;
+      await fetch('/api/dashboard/send-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+    };
+
+    document.getElementById('ringBtn').onclick = async () => {
+      await fetch('/api/dashboard/ring', { method: 'POST' });
+    };
+
+    document.getElementById('sendFileBtn').onclick = async () => {
+      const fileInput = document.getElementById('fileInput');
+      if (!fileInput.files[0]) return;
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+      await fetch('/api/dashboard/share-file', { method: 'POST', body: fd });
+      fileInput.value = '';
+    };
+
+    document.getElementById('sendSmsBtn').onclick = async () => {
+      const to = document.getElementById('smsToInput').value.trim();
+      const body = document.getElementById('smsBodyInput').value.trim();
+      if (!to || !body) return;
+      await fetch('/api/dashboard/send-sms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to, body }),
+      });
+      document.getElementById('smsBodyInput').value = '';
+    };
+
+    document.getElementById('makeCallBtn').onclick = async () => {
+      const number = document.getElementById('callNumberInput').value.trim();
+      if (!number) return;
+      await fetch('/api/dashboard/make-call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ number }),
+      });
+    };
+
+    document.getElementById('answerCallBtn').onclick = async () => {
+      await fetch('/api/dashboard/call-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'answer', number: activeCallNumber }),
+      });
+      callBanner.style.display = 'none';
+    };
+
+    document.getElementById('rejectCallBtn').onclick = async () => {
+      await fetch('/api/dashboard/call-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reject', number: activeCallNumber }),
+      });
+      callBanner.style.display = 'none';
+    };
+
+    document.getElementById('quickReplyBtn').onclick = async () => {
+      if (!activeCallNumber) return;
+      await fetch('/api/dashboard/call-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'quick_reply',
+          number: activeCallNumber,
+          replyText: "I'll call you back soon.",
+        }),
+      });
+      callBanner.style.display = 'none';
+    };
+
+    function playPcmBase64(b64) {
+      if (!audioCtx) return;
+      const bin = atob(b64);
+      const len = bin.length / 2;
+      const buf = audioCtx.createBuffer(1, len, 16000);
+      const channel = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const lo = bin.charCodeAt(i * 2);
+        const hi = bin.charCodeAt(i * 2 + 1);
+        let sample = (hi << 8) | lo;
+        if (sample >= 0x8000) sample -= 0x10000;
+        channel[i] = sample / 32768;
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+      if (nextPlayTime < now) nextPlayTime = now + 0.04;
+      src.start(nextPlayTime);
+      nextPlayTime += buf.duration;
+    }
+
+    async function startVoiceSession(notifyPeer) {
+      if (voiceActive) return;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const source = audioCtx.createMediaStreamSource(micStream);
+        micProcessor = audioCtx.createScriptProcessor(1024, 1, 1);
+        micProcessor.onaudioprocess = (e) => {
+          if (!voiceActive || !dashboardWs || dashboardWs.readyState !== 1) return;
+          const float32 = e.inputBuffer.getChannelData(0);
+          const bytes = new Uint8Array(float32.length * 2);
+          for (let i = 0; i < float32.length; i++) {
+            const s = Math.max(-1, Math.min(1, float32[i]));
+            const int16 = s < 0 ? s * 0x8000 : s * 0x7fff;
+            bytes[i * 2] = int16 & 0xff;
+            bytes[i * 2 + 1] = (int16 >> 8) & 0xff;
+          }
+          let bin = '';
+          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          dashboardWs.send(JSON.stringify({ type: 'voice_audio', data: btoa(bin) }));
+        };
+        source.connect(micProcessor);
+        micProcessor.connect(audioCtx.destination);
+        voiceActive = true;
+        nextPlayTime = audioCtx.currentTime;
+        voiceCallBtn.textContent = 'End Wi-Fi Voice Call';
+        voiceStatus.textContent = 'Live Voice Call...';
+        if (notifyPeer && dashboardWs && dashboardWs.readyState === 1) {
+          dashboardWs.send(JSON.stringify({ type: 'voice_start' }));
+        }
+      } catch (err) {
+        voiceStatus.textContent = 'Mic permission denied';
+      }
+    }
+
+    function stopVoiceSession(notifyPeer) {
+      voiceActive = false;
+      if (micProcessor) { micProcessor.disconnect(); micProcessor = null; }
+      if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
+      if (audioCtx) { audioCtx.close(); audioCtx = null; }
+      voiceCallBtn.textContent = 'Start Wi-Fi Voice Call';
+      voiceStatus.textContent = 'Intercom Idle';
+      if (notifyPeer && dashboardWs && dashboardWs.readyState === 1) {
+        dashboardWs.send(JSON.stringify({ type: 'voice_stop' }));
+      }
+    }
+
+    voiceCallBtn.onclick = () => {
+      if (voiceActive) stopVoiceSession(true);
+      else startVoiceSession(true);
+    };
+
+    init();
+  </script>
+</body>
+</html>

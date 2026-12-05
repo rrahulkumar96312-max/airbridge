@@ -1,0 +1,15 @@
+# Node.js
+mac-server/node_modules/
+npm-debug.log*
+.DS_Store
+
+# Android / Gradle
+android/.gradle/
+android/.idea/
+android/local.properties
+android/app/build/
+android/build/
+android/gradle/wrapper/*.zip
+*.iml
+*.apk
+*.aab
